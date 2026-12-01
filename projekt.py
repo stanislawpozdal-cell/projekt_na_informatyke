@@ -73,6 +73,22 @@ class Backend(QObject):
         register_page = Path(__file__).parent / "register.html"
         self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
 
+    @Slot(int,str,float)
+    def update_wydatki(self,id,name,kwota):
+        print("Updating wydatki")
+        dane = {
+            "name":name,
+            "kwota":kwota
+        }
+        zmiany = {k: v for k,v in dane.items() if v is not None}
+
+        if zmiany:
+            kolumny = ", ".join(f"{k} = ?" for k in zmiany)
+
+            query = f"UPDATE wydatki SET {kolumny} WHERE id = ?"
+            self.cursor.execute(query,(*zmiany.values(),id))
+            self.conn.commit()
+
     @Slot()
     def load_login_page(self):
         print("Loading login page")

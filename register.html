@@ -4,19 +4,21 @@
     <meta charset="UTF-8">
     <title>Title</title>
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <form action="" id="register" >
-        <label id="l_login" for="login">Podaj login (email) </label>
-        <input type="email" name="" id="login">
-        <label id="l_haslo" for="haslo">Podaj hasło</label>
-        <input type="password" name="" id="haslo">
-        <label id="l_haslo1" for="haslo_powtorka">Powtórz hasło</label>
-        <input  type="password" name="" id="haslo_powtorka">
-        <button type="submit" >Zarejestruj się </button>
-      
-
-    </form>
+    <div class="container">
+        <form class="flex_column" action="" id="register" >
+            <label id="l_login" for="login">Podaj login (email)  </label>
+            <input type="email" name="" id="login" required >
+            <label id="l_haslo" for="haslo" >Podaj hasło</label>
+            <input type="password" name="" id="haslo" required >
+            <label id="l_haslo1" for="haslo_powtorka"  >Powtórz hasło</label>
+            <input  type="password" name="" id="haslo_powtorka" required >
+            <button type="submit" >Zarejestruj się </button>
+        </form>
+    </div>
+    
 
 
 </body>

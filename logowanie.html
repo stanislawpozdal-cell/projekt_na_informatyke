@@ -4,16 +4,22 @@
     <meta charset="UTF-8">
     <title>Title</title>
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <form action="" id="logowanie" >
-        <label id="login_l" for="login">Podaj login</label>
-        <input type="email" name="" id="login">
-        <label id="password_l" for="haslo">Podaj hasło</label>
-        <input type="password" name="" id="haslo">
-        <button type="submit" >Zaloguj się</button>
-    </form>
-    <button type="button" onclick="load_r_p()">kliknij jeżeli chcesz stworzyć konto</button>
+    <div class="container">
+        <form class="flex_column"  action="" id="logowanie" >
+            <label id="login_l" for="login">Podaj login:</label>
+            <input type="email" name="" id="login">
+            <label id="password_l" for="haslo">Podaj hasło:</label>
+            <input type="password" name="" id="haslo">
+            <button type="submit" >Zaloguj się</button>
+            <button type="button" onclick="load_r_p()">kliknij jeżeli chcesz stworzyć konto</button>
+        </form>
+        
+    </div>
+
+    
 
 
 </body>
