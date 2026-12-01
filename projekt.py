@@ -36,6 +36,7 @@ class Backend(QObject):
         super().__init__()
         self.okno = okno
         self.haslo = ""
+        self.user = None
         self.conn = sqlite3.connect("wydatki.db")
         self.cursor = self.conn.cursor()
         self.cursor.execute("""CREATE TABLE IF NOT EXISTS users (
@@ -49,7 +50,8 @@ class Backend(QObject):
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         kwota DOUBLE NOT NULL,
-        data DATE NOT NULL)""")
+        data DATE NOT NULL,
+        owner TEXT NOT NULL)""")
         self.conn.commit()
 
         self.cursor.execute("""
@@ -58,7 +60,8 @@ class Backend(QObject):
         name TEXT NOT NULL,
         kwota DOUBLE NOT NULL,
         podatek DECIMAL ,
-        data DATE NOT NULL)""")
+        data DATE NOT NULL,
+        owner TEXT NOT NULL)""")
         self.conn.commit()
 
         self.folder_path = Path("wykresy")
@@ -69,6 +72,13 @@ class Backend(QObject):
         print("Loading register page")
         register_page = Path(__file__).parent / "register.html"
         self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
+
+    @Slot()
+    def load_login_page(self):
+        print("Loading login page")
+        login_page = Path(__file__).parent / "logowanie.html"
+        self.okno.load(QUrl.fromLocalFile(login_page.resolve()))
+
 
     @Slot()
     def load_index_page(self):
@@ -83,6 +93,7 @@ class Backend(QObject):
             self.cursor.execute("""
             SELECT * FROM users WHERE email = ?""",(login,))
             user = self.cursor.fetchone()
+            self.user = user[1]
             if user[2] == hashlib.sha256(password.encode()).hexdigest():
                 print(True)
                 self.haslo = password
@@ -127,8 +138,8 @@ class Backend(QObject):
         print(name,kwota,podatek)
         try:
             self.cursor.execute("""
-            INSERT INTO przychody (name,kwota,podatek,data)
-            VALUES (?,?,?,?)""",(name,kwota,podatek,date.today().isoformat()))
+            INSERT INTO przychody (name,kwota,podatek,data,owner)
+            VALUES (?,?,?,?,?)""",(name,kwota,podatek,date.today().isoformat(),self.user))
             self.conn.commit()
             return True
         except:
@@ -159,7 +170,7 @@ class Backend(QObject):
         if tabela not in dozwolone_tabele:
             return []
 
-        self.cursor.execute(f"SELECT * FROM {tabela} ORDER BY data DESC, id DESC")
+        self.cursor.execute(f"SELECT * FROM {tabela} WHERE owner=?  ORDER BY data DESC, id DESC", (self.user,))
 
         wyniki = self.cursor.fetchall()
         print(wyniki)
@@ -173,9 +184,9 @@ class Backend(QObject):
         print(name, kwota)
         teraz = date.today()
         self.cursor.execute("""
-            INSERT INTO wydatki (name, kwota, data)
-            VALUES (?, ?, ?)
-        """, (f"{name}", kwota, teraz.isoformat()))
+            INSERT INTO wydatki (name, kwota, data,owner)
+            VALUES (?, ?, ?,?)
+        """, (f"{name}", kwota, teraz.isoformat(),self.user))
         self.conn.commit()
         return True
     @Slot()

@@ -43,7 +43,7 @@
         else{
             backend.register_user(email,haslo, function(wynik){
                 if (wynik){
-                    backend.load_register_page();
+                    backend.load_login_page();
                 }
                 else {
                     document.getElementById("l_login").innerText = "ten użytkownik już istnieje";
