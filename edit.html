@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+    <form id="edit_form"  action="">
+        <label for="f_n">Edytuj Nazwę</label>
+        <input id="f_n" type="text">
+        <label for="f_k">Edytuj kwotę: </label>
+        <input id="f_k"  type="number">
+        <label id="f_l_p" for="f_p" style="display: none;" >Edytuj wartość podatku</label>
+        <input id="f_p"  type="number" style="display: none;">
+
+        <button type="submit" >Zatwierdź</button>
+
+
+
+    </form>
+
+</body>
+</html>
+
+<script>
+let backend;
+let id;
+
+window.addEventListener("DOMContentLoaded", function() {
+
+    new QWebChannel(qt.webChannelTransport, function(channel) {
+
+        backend = channel.objects.backend;
+        backend.get_edit_id_and_typ(function(wynik) {
+
+            
+
+            if (wynik[0] >= 0) {
+                id = wynik[0];
+                if (wynik[1] === "przychody"){
+
+                    const lable = document.getElementById("f_l_p");
+                    const input = document.getElementById("f_p");
+                    lable.style.display = "block";
+                    input.style.display = "block";
+                    
+
+
+                }
+                
+            }
+            else {
+                
+            }
+
+        });
+    });
+});
+
+document.getElementById("edit_form").addEventListener("submit",function(event){
+    event.preventDefault();
+    const nazwa = document.getElementById("f_n").value;
+    const kwota = document.getElementById("f_k").value;
+    const podatek = document.getElementById("f_p").value;
+    backend.update_wydatki(nazwa,kwota,podatek, function(wynik){
+        if (wynik === true){
+            backend.load_index_page();
+        }
+
+    });
+})
+
+
+</script>

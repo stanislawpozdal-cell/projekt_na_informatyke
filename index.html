@@ -86,6 +86,10 @@ function test() {
     backend.test();
 }
 
+function edit(id,typ){
+    backend.edit_wydatki(id,typ);
+}
+
 
 function test1(typ, data = false) {
 
@@ -132,6 +136,10 @@ function test1(typ, data = false) {
             const button = document.createElement("button");
             button.textContent = "Usuń";
 
+            const button1 = document.createElement("button")
+            button1.textContent = "Edytuj"
+            button1.onclick = () => edit(wydatek[0], typ);
+
             button.onclick = function() {
                 delate(typ, wydatek[0]);
             };
@@ -146,6 +154,7 @@ function test1(typ, data = false) {
 
             element.appendChild(dataElement);
             element.appendChild(button);
+            element.appendChild(button1);
 
             kontener.appendChild(element);
         });

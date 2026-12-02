@@ -36,6 +36,8 @@ class Backend(QObject):
         super().__init__()
         self.okno = okno
         self.haslo = ""
+        self.edit_id = None
+        self.edit_typ = None
         self.user = None
         self.conn = sqlite3.connect("wydatki.db")
         self.cursor = self.conn.cursor()
@@ -73,21 +75,55 @@ class Backend(QObject):
         register_page = Path(__file__).parent / "register.html"
         self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
 
-    @Slot(int,str,float)
-    def update_wydatki(self,id,name,kwota):
+    @Slot(int,str)
+    def edit_wydatki(self,id,typ):
+        print("Editing wydatki")
+        print(id,typ)
+        page = Path(__file__).parent / "edit.html"
+        self.edit_id = id
+        self.edit_typ = typ
+        print("self.edit_typ",self.edit_typ)
+        self.okno.load(QUrl.fromLocalFile(page.resolve()))
+
+    @Slot(result="QVariantList")
+    def get_edit_id_and_typ(self):
+        print("Getting edit id")
+
+        if self.edit_id:
+            print()
+            return [self.edit_id, str(self.edit_typ)]
+        else:
+            return [-1]
+
+
+
+    @Slot(str, float, float, result=bool)
+    def update_wydatki(self,name,kwota,podatek=None):
         print("Updating wydatki")
+        print(name,kwota,podatek)
         dane = {
-            "name":name,
-            "kwota":kwota
+            "name":name if name else None,
+            "kwota":kwota if kwota else None ,
+            "podatek":podatek if podatek else None
         }
         zmiany = {k: v for k,v in dane.items() if v is not None}
 
         if zmiany:
-            kolumny = ", ".join(f"{k} = ?" for k in zmiany)
+            try:
+                kolumny = ", ".join(f"{k} = ?" for k in zmiany)
+                query = f"UPDATE {self.edit_typ} SET {kolumny} WHERE id = ?"
+                self.cursor.execute(query,(*zmiany.values(),self.edit_id))
+                self.conn.commit()
+                self.edit_id = None
+                self.edit_typ = None
+                print("true")
+                return True
+            except Exception as e:
+                print(e)
+                return False
+        else:
+            return False
 
-            query = f"UPDATE wydatki SET {kolumny} WHERE id = ?"
-            self.cursor.execute(query,(*zmiany.values(),id))
-            self.conn.commit()
 
     @Slot()
     def load_login_page(self):
