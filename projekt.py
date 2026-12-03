@@ -75,6 +75,12 @@ class Backend(QObject):
         register_page = Path(__file__).parent / "register.html"
         self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
 
+    @Slot()
+    def load_dodaj_page(self):
+        print("Loading doda page")
+        dodaj_page = Path(__file__).parent / "dodaj.html"
+        self.okno.load(QUrl.fromLocalFile(dodaj_page.resolve()))
+
     @Slot(int,str)
     def edit_wydatki(self,id,typ):
         print("Editing wydatki")
@@ -94,6 +100,24 @@ class Backend(QObject):
             return [self.edit_id, str(self.edit_typ)]
         else:
             return [-1]
+
+    @Slot(result="QVariantList")
+    def edit_info(self):
+        print("Editing info")
+        try:
+            if self.edit_typ == "wydatki":
+                self.cursor.execute("SELECT * FROM wydatki WHERE id = ? ",(self.edit_id,))
+                data = self.cursor.fetchone()
+                return [self.edit_typ] + [i for i in data]
+            elif self.edit_typ == "przychody":
+                self.cursor.execute("SELECT * FROM przychody WHERE id = ? ",(self.edit_id,))
+                data = self.cursor.fetchone()
+                return [self.edit_typ] + [i for i in data]
+            return []
+        except Exception as e:
+            print(e)
+            return []
+
 
 
 

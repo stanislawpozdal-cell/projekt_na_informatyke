@@ -4,17 +4,24 @@
     <meta charset="UTF-8">
     <title>Title</title>
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <form id="edit_form"  action="">
-        <label for="f_n">Edytuj Nazwę</label>
-        <input id="f_n" type="text">
-        <label for="f_k">Edytuj kwotę: </label>
-        <input id="f_k"  type="number">
-        <label id="f_l_p" for="f_p" style="display: none;" >Edytuj wartość podatku</label>
-        <input id="f_p"  type="number" style="display: none;">
+
+    <button type="button" onclick="back()" >Wróć</button>
+    
+    <form class="container"  id="edit_form"  action="">
+        <div class="flex_column" >
+            <label for="f_n">Edytuj Nazwę</label>
+            <input id="f_n" type="text">
+            <label for="f_k">Edytuj kwotę: </label>
+            <input id="f_k"  type="number">
+            <label id="f_l_p" for="f_p" style="display: none;" >Edytuj wartość podatku</label>
+            <input id="f_p"  type="number" style="display: none;">
 
         <button type="submit" >Zatwierdź</button>
+        </div>
+
 
 
 
@@ -31,7 +38,26 @@ window.addEventListener("DOMContentLoaded", function() {
 
     new QWebChannel(qt.webChannelTransport, function(channel) {
 
+
         backend = channel.objects.backend;
+
+        backend.edit_info(function(wynik){
+            if (wynik[0] === "wydatki"){
+                const name = document.getElementById("f_n");
+                const kwota = document.getElementById("f_k");
+                name.value = wynik[2]
+                kwota.value = wynik[3]
+            }
+            else if(wynik[0] === "przychody"){
+                const name = document.getElementById("f_n");
+                const kwota = document.getElementById("f_k");
+                const podatek = document.getElementById("f_p");
+                name.value = wynik[2];
+                kwota.value = wynik[3];
+                podatek.value = wynik[4];
+
+            }
+        })
         backend.get_edit_id_and_typ(function(wynik) {
 
             
@@ -52,6 +78,7 @@ window.addEventListener("DOMContentLoaded", function() {
             }
             else {
                 
+                
             }
 
         });
@@ -70,6 +97,10 @@ document.getElementById("edit_form").addEventListener("submit",function(event){
 
     });
 })
+
+function back(){
+    backend.load_index_page();
+}
 
 
 </script>

@@ -1,8 +1,8 @@
 .container{
-   display: flex;
+    display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
+    
 }
 
 .flex_row{
@@ -17,4 +17,80 @@
     gap: 10px;
 }
 
+.container1{
+    margin: 0 auto;
+    
+    
+}
 
+#index {
+    display: flex;
+    flex-direction: row;
+    height: 100vh;
+
+    margin: 0;
+}
+
+#banner_boczny {
+    width: 50px;
+    background-color: red;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    height: 100%;
+
+    
+}
+
+#banner_boczny::-webkit-scrollbar {
+    width: 20px;
+}
+
+#banner_boczny {
+    height: 100vh;
+    overflow-y: scroll;
+    overflow-x: hidden;
+}
+
+/* Szerokość scrollbara */
+#banner_boczny::-webkit-scrollbar {
+    width: 5px;
+}
+
+/* Tło scrollbara */
+#banner_boczny::-webkit-scrollbar-track {
+    background: #222;
+}
+
+/* Przesuwany element */
+#banner_boczny::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+}
+
+/* Po najechaniu */
+#banner_boczny::-webkit-scrollbar-thumb:hover {
+    background: #aaa;
+}
+#banner_boczny button {
+
+
+}
+
+#zawartość {
+    width: 100%;
+}
+
+html, body {
+    width: 100%;
+    min-height: 100%;
+}
+
+*{
+    margin: 0;
+    padding: 0;
+}

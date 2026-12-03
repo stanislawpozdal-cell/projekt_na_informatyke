@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <script src="qrc:///qtwebchannel/qwebchannel.js" ></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <button type="button" onclick="back()" >Wróć</button>
+    <form action=""  class="container"  id="formularz" >
+        <div class="flex_column" >
+            <label for="nazwa">nazwa</label>
+            <input type="text" name="" id="nazwa" required>
+            <label for="cena_f">Kwota</label>
+            <input type="number" name=""step="any" required id="cena_f">
+            <label for="typ">wybierz typ wydatek lub przychód</label>
+            <select name="" id="typ">
+                <option selected value="wydatki">wydatek</option>
+                <option value="przychody">przychód</option>
+            </select>
+            <label for="podatek">wpisz wartość podatku [%]</label>
+            <input type="number" name="" id="podatek">
+            <button id="submit1" type="submit" >dodaj</button>
+        </div>
+    </form>
+</body>
+</html>
+
+<script>
+let backend;
+
+new QWebChannel(qt.webChannelTransport, function(channel) {
+    backend = channel.objects.backend;
+});
+// Dodawanie wydatku
+const id_submit = document.getElementById("formularz");
+
+id_submit.addEventListener("submit", function(event) {
+    event.preventDefault()
+    const nazwa = document.getElementById("nazwa").value;
+    const cena = parseFloat(document.getElementById("cena_f").value);
+    const typ = document.getElementById("typ").value;
+    const podatek = parseFloat(document.getElementById("podatek").value);
+
+    if (typ === "wydatki"){
+        backend.dodaj_wydatek(nazwa, cena, function(gut) {
+            if (gut) {
+                back();
+            }
+        });
+    }
+    else if (typ === "przychody"){
+        backend.dodaj_przychod(nazwa,cena,podatek,function(gut){
+            if (gut){
+                back()
+               
+
+            }
+        })
+
+    }
+
+
+});
+
+function back(){
+    backend.load_index_page();
+}
+</script>

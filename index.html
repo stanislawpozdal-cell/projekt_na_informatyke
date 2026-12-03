@@ -5,66 +5,64 @@
     <meta charset="UTF-8">
 
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <link rel="stylesheet" href="style.css">
 
 </head>
 
 <body>
+    <header></header>
+    <main id="index" >
+        <section id="banner_boczny" >
+        
+            
 
-    <h1>Moja aplikacja</h1>
+        </section>
+        <section id="zawartość" >
+            <div class="container1">
+                <button type="button" onclick="Add_w_p()"  >Dodaj wydatek/przychód</button>
+                
 
-    <button onclick="test()">
-        Wywołaj Pythona
-    </button>
-    <form action="" id="formularz" >
-        <input type="text" name="" id="nazwa" required>
-        <label for="nazwa">nazwa</label>
-        <input type="number" name="" required id="cena_f">
-        <label for="cena_f">Kwota</label>
-        <select name="" id="typ">
-            <option selected value="wydatki">wydatek</option>
-            <option value="przychody">przychód</option>
-        </select>
-        <label for="typ">wybierz typ wydatek lub przychód</label>
-        <input type="number" name="" id="podatek">
-        <label for="podatek">wpisz wartość podatku [%]</label>
-        <button id="submit1" type="submit" >dodaj</button>
-    </form>
+                <button type="button" onclick="genruj_wykres_slupkowy_rok(2026)" >generuj wykres wydatków (rok)</button>
+                <button type="button" onclick="genruj_wykres_slupkowy_miesiac(2026,11)" >generuj wykres wydatków (miesiac) </button>
+                <br>
+                <br>
+                <br>
+                <br>
 
-    <button type="button" onclick="genruj_wykres_slupkowy_rok(2026)" >generuj wykres wydatków (rok)</button>
-    <button type="button" onclick="genruj_wykres_slupkowy_miesiac(2026,11)" >generuj wykres wydatków (miesiac) </button>
-    <br>
-    <br>
-    <br>
-    <br>
+                <form id="filtr">
 
-    <form id="filtr">
+                    <label for="data_od">Od:</label>
+                    <input type="date" id="data_od" required>
 
-        <label for="data_od">Od:</label>
-        <input type="date" id="data_od" required>
+                    <label for="data_do">Do:</label>
+                    <input type="date" id="data_do" required>
 
-        <label for="data_do">Do:</label>
-        <input type="date" id="data_do" required>
+                    <select id="filtr_typ">
+                        <option value="wydatki">Wydatki</option>
+                        <option value="przychody">Przychody</option>
+                        <option value="all">Wszystko</option>
+                    </select>
 
-        <select id="filtr_typ">
-            <option value="wydatki">Wydatki</option>
-            <option value="przychody">Przychody</option>
-            <option value="all">Wszystko</option>
-        </select>
+                    <button type="submit">Filtruj</button>
 
-        <button type="submit">Filtruj</button>
+                </form>
+                
 
-    </form>
+                <div id="wydatki">
+
+                </div>
+
+                <div id="przychody" ></div>
+
+                <div id="all" ></div>
+
+                <div id="z" ></div>
+            </div>
+        </section>
+    </main>
     
 
-    <div id="wydatki">
 
-    </div>
-
-    <div id="przychody" ></div>
-
-    <div id="all" ></div>
-
-    <div id="z" ></div>
 
 
 
@@ -90,6 +88,9 @@ function edit(id,typ){
     backend.edit_wydatki(id,typ);
 }
 
+function Add_w_p(){
+    backend.load_dodaj_page();
+}
 
 function test1(typ, data = false) {
 
@@ -181,41 +182,7 @@ function delate(tabela, id) {
     });
 }
 
-// Dodawanie wydatku
-const id_submit = document.getElementById("formularz");
 
-id_submit.addEventListener("submit", function(event) {
-    event.preventDefault()
-    const nazwa = document.getElementById("nazwa").value;
-    const cena = parseFloat(document.getElementById("cena_f").value);
-    const typ = document.getElementById("typ").value;
-    const podatek = parseFloat(document.getElementById("podatek").value);
-
-    if (typ === "wydatki"){
-        backend.dodaj_wydatek(nazwa, cena, function(gut) {
-            if (gut) {
-                test1(typ);
-
-                document.getElementById("nazwa").value = "";
-                document.getElementById("cena_f").value = "";
-            }
-        });
-    }
-    else if (typ === "przychody"){
-        backend.dodaj_przychod(nazwa,cena,podatek,function(gut){
-            if (gut){
-                test1(typ);
-                document.getElementById("nazwa").value = "";
-                document.getElementById("cena_f").value = "";
-                document.getElementById("podatek").value = '';
-
-            }
-        })
-
-    }
-
-   
-});
 
 
 
