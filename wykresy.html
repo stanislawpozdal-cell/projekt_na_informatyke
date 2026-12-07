@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+</head>
+<body>
+    <button type="button" onclick="back()" >Wróć</button>
+    <div id="z">
+
+    </div>
+    
+</body>
+</html>
+<script>
+let backend;
+
+new QWebChannel(qt.webChannelTransport, function(channel) {
+    backend = channel.objects.backend;
+    genruj_wykres_slupkowy_rok(2026);
+    genruj_wykres_slupkowy_miesiac(2026,12);
+    
+});
+
+function back(){
+    backend.load_index_page();
+}
+
+
+
+
+
+
+function genruj_wykres_slupkowy_rok(rok){
+    backend.generuj_wykres_slupkowy_rok(rok,function (gut){
+        if (gut === true){
+            const kontener = document.getElementById("z");
+            const i = document.createElement("img")
+            i.src = "./wykresy/wykres_rok.png"
+            kontener.appendChild(i);
+        }
+    })
+
+}
+
+function genruj_wykres_slupkowy_miesiac(rok,miesiac){
+    backend.generuj_wykres_slupkowy_miesiac(rok,miesiac,function (gut){
+        if (gut === true){
+            const kontener = document.getElementById("z");
+            const i = document.createElement("img")
+            i.src = "./wykresy/wykres.png"
+            kontener.appendChild(i);
+        }
+    })
+
+}
+
+
+
+
+</script>

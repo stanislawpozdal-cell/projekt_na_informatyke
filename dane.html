@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+    <title>Document</title>
+</head>
+<body>
+    <button type="button" onclick="back()" >Wróć</button>
+    <form id="filtr">
+
+        <label for="data_od">Od:</label>
+        <input type="date" id="data_od" required>
+
+        <label for="data_do">Do:</label>
+        <input type="date" id="data_do" required>
+
+        <select id="filtr_typ">
+            <option value="wydatki">Wydatki</option>
+            <option value="przychody">Przychody</option>
+            <option value="all">Wszystko</option>
+        </select>
+
+        <button type="submit">Filtruj</button>
+
+    </form>
+    <div id="wydatki">
+
+    </div>
+
+    <div id="przychody" ></div>
+
+    <div id="all" ></div>
+    
+    
+</body>
+</html>
+<script>
+let backend;
+
+new QWebChannel(qt.webChannelTransport, function(channel) {
+    backend = channel.objects.backend;
+    test1("wydatki");
+    test1("przychody")
+});
+
+function back(){
+    backend.load_index_page();
+}
+
+
+function test1(typ, data = false) {
+
+    function renderuj(wyniki) {
+
+        let kontener;
+
+        if (typ === "wydatki") {
+            kontener = document.getElementById("wydatki");
+        }
+        else if (typ === "przychody") {
+            kontener = document.getElementById("przychody");
+        }
+        else {
+            return;
+        }
+
+        kontener.innerHTML = "";
+
+        wyniki.forEach(function(wydatek) {
+
+            const element = document.createElement("div");
+
+            const nazwa = document.createElement("h3");
+            nazwa.textContent = wydatek[1];
+
+            const dataElement = document.createElement("p");
+            const podatek = document.createElement("p");
+
+            if (typ === "wydatki") {
+                dataElement.textContent = `Data: ${wydatek[3]}`;
+            }
+            else if (typ === "przychody") {
+                podatek.textContent = `Podatek: ${wydatek[3]}%`;
+                dataElement.textContent = `Data: ${wydatek[4]}`;
+            }
+
+            const typ_w = document.createElement("p");
+            typ_w.textContent = `Typ: ${typ}`;
+
+            const kwota = document.createElement("p");
+            kwota.textContent = `Kwota: ${wydatek[2]} zł`;
+
+            const button = document.createElement("button");
+            button.textContent = "Usuń";
+
+            const button1 = document.createElement("button")
+            button1.textContent = "Edytuj"
+            button1.onclick = () => edit(wydatek[0], typ);
+
+            button.onclick = function() {
+                delate(typ, wydatek[0]);
+            };
+
+            element.appendChild(nazwa);
+            element.appendChild(typ_w);
+            element.appendChild(kwota);
+
+            if (typ === "przychody") {
+                element.appendChild(podatek);
+            }
+
+            element.appendChild(dataElement);
+            element.appendChild(button);
+            element.appendChild(button1);
+
+            kontener.appendChild(element);
+        });
+    }
+
+    // Jeśli przekazano dane, nie pobieramy ich ponownie.
+    if (data !== false) {
+        renderuj(data);
+    }
+    else {
+        backend.return_data(typ, function(wyniki) {
+            renderuj(wyniki);
+        });
+    }
+}
+function pobierz(tabela, data_od, data_do) {
+    return new Promise(function(resolve, reject) {
+
+        backend.filtruj(data_od, data_do, tabela, function(wyniki) {
+            resolve(wyniki);
+        });
+
+    });
+}
+
+
+function filtruj(typ, data_od, data_do) {
+
+    if (!backend) {
+        console.error("Backend nie jest jeszcze gotowy!");
+        return;
+    }
+
+    if (!data_od || !data_do) {
+        alert("Wybierz obie daty!");
+        return;
+    }
+
+    if (data_od > data_do) {
+        alert("Data początkowa nie może być późniejsza od końcowej!");
+        return;
+    }
+
+    if (typ === "wydatki" || typ === "przychody") {
+
+        if (typ === "wydatki"){
+            document.getElementById("przychody").innerHTML = "";
+        }
+        else if (typ === "przychody"){
+            document.getElementById("wydatki").innerHTML = "";
+        }
+        pobierz(typ, data_od, data_do)
+            .then(function(wyniki) {
+                test1(typ, wyniki);
+            })
+            .catch(function(error) {
+                console.error("Błąd filtrowania:", error);
+            });
+
+    }
+
+    else if (typ === "all") {
+
+        Promise.all([
+            pobierz("wydatki", data_od, data_do),
+            pobierz("przychody", data_od, data_do)
+        ])
+        .then(function(wyniki) {
+
+            const wydatki = wyniki[0];
+            const przychody = wyniki[1];
+
+            test1("wydatki", wydatki);
+            test1("przychody", przychody);
+
+        })
+        .catch(function(error) {
+            console.error("Błąd filtrowania:", error);
+        });
+
+    }
+}
+
+
+// Obsługa formularza
+
+document.getElementById("filtr").addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const data_od = document.getElementById("data_od").value;
+    const data_do = document.getElementById("data_do").value;
+    const typ = document.getElementById("filtr_typ").value;
+
+    filtruj(typ, data_od, data_do);
+
+});
+
+
+function delate(tabela, id) {
+    backend.del_data(tabela, id, function(sukces) {
+        if (sukces) {
+            test1(tabela);
+        }
+    });
+}
+
+function edit(id,typ){
+    backend.edit_wydatki(id,typ);
+}
+
+</script>

@@ -14,6 +14,9 @@ import os
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 import hashlib
+from calendar import monthrange
+from pathlib import Path
+
 
 
 
@@ -69,17 +72,7 @@ class Backend(QObject):
         self.folder_path = Path("wykresy")
         self.folder_path.mkdir(parents=True, exist_ok=True)
 
-    @Slot()
-    def load_register_page(self):
-        print("Loading register page")
-        register_page = Path(__file__).parent / "register.html"
-        self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
 
-    @Slot()
-    def load_dodaj_page(self):
-        print("Loading doda page")
-        dodaj_page = Path(__file__).parent / "dodaj.html"
-        self.okno.load(QUrl.fromLocalFile(dodaj_page.resolve()))
 
     @Slot(int,str)
     def edit_wydatki(self,id,typ):
@@ -161,6 +154,32 @@ class Backend(QObject):
         print("Loading index page")
         index_page = Path(__file__).parent / "index.html"
         self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
+
+    @Slot()
+    def load_wykresy_page(self):
+        print("Loading index page")
+        index_page = Path(__file__).parent / "wykresy.html"
+        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
+
+    @Slot()
+    def load_dane_page(self):
+        print("Loading index page")
+        index_page = Path(__file__).parent / "dane.html"
+        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
+
+    @Slot()
+    def load_register_page(self):
+        print("Loading register page")
+        register_page = Path(__file__).parent / "register.html"
+        self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
+
+    @Slot()
+    def load_dodaj_page(self):
+        print("Loading doda page")
+        dodaj_page = Path(__file__).parent / "dodaj.html"
+        self.okno.load(QUrl.fromLocalFile(dodaj_page.resolve()))
+
+
 
 
     @Slot(str,str, result=bool)
@@ -324,10 +343,38 @@ class Backend(QObject):
         plt.legend()
 
         plt.tight_layout()
-        plt.savefig("./wykresy/wykres.png", dpi=150, bbox_inches="tight")
+        plt.savefig("./wykresy/wykres_rok.png", dpi=150, bbox_inches="tight")
         plt.close()
 
         return True
+
+    def oblicz_dziennie(self, rok, tabela, miesiac):
+
+        if tabela not in ["wydatki", "przychody"]:
+            return []
+
+        liczba_dni = monthrange(rok, miesiac)[1]
+
+        # Domyślnie każdy dzień ma wartość 0
+        wyniki = [0.0] * liczba_dni
+
+        self.cursor.execute(f"""
+            SELECT
+                CAST(strftime('%d', data) AS INTEGER),
+                SUM(kwota)
+            FROM {tabela}
+            WHERE strftime('%Y', data) = ?
+            AND strftime('%m', data) = ?
+            GROUP BY strftime('%d', data)
+        """, (str(rok), str(miesiac).zfill(2)))
+
+        for dzien, suma in self.cursor.fetchall():
+            wyniki[dzien - 1] = suma
+
+        return wyniki
+
+
+
 
 
     @Slot(int, int, result=bool)
@@ -343,31 +390,57 @@ class Backend(QObject):
             if miesiac not in miesiace_d:
                 return False
 
-            # Pobranie sum z bazy danych
-            wydatki = self.oblicz(rok, "wydatki", miesiac)
-            przychody = self.oblicz(rok, "przychody", miesiac)
+            # Liczba dni w wybranym miesiącu
+            liczba_dni = monthrange(rok, miesiac)[1]
 
-            # Pojedyncze wartości
-            x = np.arange(2)
-            wartosci = [wydatki, przychody]
-            etykiety = ["Wydatki", "Przychody"]
+            # Pobranie wydatków i przychodów dla każdego dnia
+            wydatki = self.oblicz_dziennie(rok, "wydatki", miesiac)
+            przychody = self.oblicz_dziennie(rok, "przychody", miesiac)
 
-            plt.figure(figsize=(8, 5))
+            # Oś X
+            x = np.arange(1, liczba_dni + 1)
 
-            slupki = plt.bar(x, wartosci, width=0.5)
+            # Szerokość słupków
+            szerokosc = 0.4
 
-            # Wartości nad słupkami
-            plt.bar_label(slupki, fmt="%.2f zł", padding=5)
+            fig, ax = plt.subplots(figsize=(13, 6))
 
-            plt.xticks(x, etykiety)
-            plt.ylabel("Kwota (zł)")
-            plt.title(f"Przychody i wydatki – {miesiace_d[miesiac]} {rok}")
+            # Słupki wydatków i przychodów
+            slupki_wydatki = ax.bar(
+                x - szerokosc / 2,
+                wydatki,
+                width=szerokosc,
+                label="Wydatki"
+            )
 
-            plt.grid(axis="y", alpha=0.3)
+            slupki_przychody = ax.bar(
+                x + szerokosc / 2,
+                przychody,
+                width=szerokosc,
+                label="Przychody"
+            )
+
+            ax.set_xticks(x)
+            ax.set_xticklabels(x)
+
+            ax.set_xlabel("Dzień miesiąca")
+            ax.set_ylabel("Kwota (zł)")
+
+            ax.set_title(
+                f"Przychody i wydatki – {miesiace_d[miesiac]} {rok}"
+            )
+
+            ax.legend()
+            ax.grid(axis="y", alpha=0.3)
+            ax.set_axisbelow(True)
+
             plt.tight_layout()
 
-            plt.savefig("./wykresy/wykres.png", dpi=150, bbox_inches="tight")
-            plt.close()
+            # Utworzenie folderu, jeżeli nie istnieje
+            Path("./wykresy").mkdir(parents=True, exist_ok=True)
+
+            plt.savefig("./wykresy/wykres.png", dpi=150)
+            plt.close(fig)
 
             return True
 

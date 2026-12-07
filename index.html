@@ -13,7 +13,10 @@
     <header></header>
     <main id="index" >
         <section id="banner_boczny" >
-        
+            <button type="button" onclick="load_dane_page()" >dane</button>
+            <button type="button" onclick="load_wykresy_page()" >wykresy</button>
+            <button></button>
+            <button></button>
             
 
         </section>
@@ -23,7 +26,7 @@
                 
 
                 <button type="button" onclick="genruj_wykres_slupkowy_rok(2026)" >generuj wykres wydatków (rok)</button>
-                <button type="button" onclick="genruj_wykres_slupkowy_miesiac(2026,11)" >generuj wykres wydatków (miesiac) </button>
+                <button type="button" onclick="genruj_wykres_slupkowy_miesiac(2026,12)" >generuj wykres wydatków (miesiac) </button>
                 <br>
                 <br>
                 <br>
@@ -292,4 +295,16 @@ function genruj_wykres_slupkowy_miesiac(rok,miesiac){
     })
 
 }
+
+function load_dane_page(){
+    backend.load_dane_page();
+}
+
+function load_wykresy_page(){
+    backend.load_wykresy_page();
+}
+
+
+
+
 </script>
