@@ -9,6 +9,7 @@
 </head>
 <body>
     <button type="button" onclick="back()" >Wróć</button>
+    <button type="button" onclick="g_w_k('wydatki')" >Generuj wykres kołowy rodzaju wydatków</button>
     <div id="z">
 
     </div>
@@ -27,6 +28,11 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 
 function back(){
     backend.load_index_page();
+}
+
+function g_w_k(typ){
+    backend.generuj_wykres_kolowy_kategorie(typ);
+
 }
 
 

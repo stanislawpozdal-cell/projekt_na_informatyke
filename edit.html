@@ -18,6 +18,8 @@
             <input id="f_k"  type="number">
             <label id="f_l_p" for="f_p" style="display: none;" >Edytuj wartość podatku</label>
             <input id="f_p"  type="number" style="display: none;">
+            <label for="kategoria">Edytuj kategorię</label>
+            <input type="text" name="" id="kategoria">
 
         <button type="submit" >Zatwierdź</button>
         </div>
@@ -90,7 +92,8 @@ document.getElementById("edit_form").addEventListener("submit",function(event){
     const nazwa = document.getElementById("f_n").value;
     const kwota = document.getElementById("f_k").value;
     const podatek = document.getElementById("f_p").value;
-    backend.update_wydatki(nazwa,kwota,podatek, function(wynik){
+    const kategoria = document.getElementById("kategoria").value;
+    backend.update_wydatki(nazwa,kwota,kategoria,podatek, function(wynik){
         if (wynik === true){
             backend.load_index_page();
         }

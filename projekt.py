@@ -56,7 +56,8 @@ class Backend(QObject):
         name TEXT NOT NULL,
         kwota DOUBLE NOT NULL,
         data DATE NOT NULL,
-        owner TEXT NOT NULL)""")
+        owner TEXT NOT NULL,
+        kategoria TEXT NOT NULL)""")
         self.conn.commit()
 
         self.cursor.execute("""
@@ -66,7 +67,8 @@ class Backend(QObject):
         kwota DOUBLE NOT NULL,
         podatek DECIMAL ,
         data DATE NOT NULL,
-        owner TEXT NOT NULL)""")
+        owner TEXT NOT NULL,
+        kategoria TEXT NOT NULL)""")
         self.conn.commit()
 
         self.folder_path = Path("wykresy")
@@ -114,14 +116,15 @@ class Backend(QObject):
 
 
 
-    @Slot(str, float, float, result=bool)
-    def update_wydatki(self,name,kwota,podatek=None):
+    @Slot(str, float,str, float, result=bool)
+    def update_wydatki(self,name,kwota,kategoria,podatek=None):
         print("Updating wydatki")
         print(name,kwota,podatek)
         dane = {
             "name":name if name else None,
             "kwota":kwota if kwota else None ,
-            "podatek":podatek if podatek else None
+            "podatek":podatek if podatek else None,
+            "kategoria":kategoria if kategoria else None
         }
         zmiany = {k: v for k,v in dane.items() if v is not None}
 
@@ -228,20 +231,11 @@ class Backend(QObject):
             return True
         else:
             return False
-    @Slot(str,float,float,result=bool)
-    def dodaj_przychod(self,name,kwota,podatek):
-        print(name,kwota,podatek)
-        try:
-            self.cursor.execute("""
-            INSERT INTO przychody (name,kwota,podatek,data,owner)
-            VALUES (?,?,?,?,?)""",(name,kwota,podatek,date.today().isoformat(),self.user))
-            self.conn.commit()
-            return True
-        except:
-            return False
 
-    @Slot(str, str, str, result="QVariantList")
-    def filtruj(self, data_od, data_do, typ):
+
+    @Slot(str, str, str,str, result="QVariantList")
+    def filtruj(self, data_od, data_do, typ,kategoria=""):
+        print(kategoria)
 
         if typ not in ["wydatki", "przychody"]:
             return []
@@ -249,10 +243,10 @@ class Backend(QObject):
         self.cursor.execute(
             f"""
             SELECT * FROM {typ}
-            WHERE data >= ? AND data <= ?
-            ORDER BY data DESC
+            WHERE data >= ? AND data <= ? {f"AND kategoria = ?" if kategoria else ''}
+            ORDER BY data DESC 
             """,
-            (data_od, data_do)
+            (data_od, data_do,kategoria)
         )
 
         return [list(x) for x in self.cursor.fetchall()]
@@ -274,14 +268,27 @@ class Backend(QObject):
 
         return [list(row) for row  in wyniki]
 
-    @Slot(str,float,result=bool)
-    def dodaj_wydatek(self,name, kwota):
-        print(name, kwota)
+
+    @Slot(str,float,float,str,result=bool)
+    def dodaj_przychod(self,name,kwota,podatek,kategoria):
+        print(name,kwota,podatek,kategoria)
+        try:
+            self.cursor.execute("""
+            INSERT INTO przychody (name,kwota,podatek,data,owner,kategoria)
+            VALUES (?,?,?,?,?,?)""",(name,kwota,podatek,date.today().isoformat(),self.user,kategoria))
+            self.conn.commit()
+            return True
+        except:
+            return False
+
+    @Slot(str,float,str,result=bool)
+    def dodaj_wydatek(self,name, kwota,kategoria):
+        print(name, kwota, kategoria)
         teraz = date.today()
         self.cursor.execute("""
-            INSERT INTO wydatki (name, kwota, data,owner)
-            VALUES (?, ?, ?,?)
-        """, (f"{name}", kwota, teraz.isoformat(),self.user))
+            INSERT INTO wydatki (name, kwota, data,owner,kategoria)
+            VALUES (?, ?, ?,?,?)
+        """, (f"{name}", kwota, teraz.isoformat(),self.user,kategoria))
         self.conn.commit()
         return True
     @Slot()
@@ -315,6 +322,58 @@ class Backend(QObject):
                             """, (str(rok), str(miesiac).zfill(2)))
 
             return [sum(x[2] for x in self.cursor.fetchall())][0]
+
+    def oblicz_kolowy(self,typ):
+        if typ == "wydatki":
+            self.cursor.execute(f"SELECT * FROM wydatki WHERE owner=? ", (self.user,))
+            wydatki = self.cursor.fetchall()
+            data = {
+                "Niesklasyfikowane": 0,
+            }
+            for i in wydatki:
+                kategoria = i[5]
+                if kategoria not in data and kategoria != "":
+                    data[f"{kategoria}"] = 1
+                else:
+                    data[f"{kategoria}" if kategoria else "Niesklasyfikowane"] += 1
+        elif typ == "przychody":
+
+            self.cursor.execute(f"SELECT * FROM przychody WHERE owner=? ", (self.user,))
+            przychody = self.cursor.fetchall()
+
+
+            for i in przychody :
+                kategoria = i[6]
+                if kategoria not in data and kategoria != "":
+                    data[f"{kategoria}"] = 1
+                else:
+                    data[f"{kategoria}" if kategoria else "Niesklasyfikowane"] += 1
+
+        print(data)
+        return data
+
+    @Slot(str)
+    def generuj_wykres_kolowy_kategorie(self,typ):
+        data = self.oblicz_kolowy(typ)
+
+        labels = list(data.keys())
+        values = list(data.values())
+
+        plt.figure(figsize=(8, 8))
+
+        plt.pie(
+            values,
+            labels=labels,
+            autopct="%1.1f%%",
+            startangle=90
+        )
+
+        plt.title("Wydatki według kategorii")
+        plt.axis("equal")
+        plt.show()
+
+
+
 
 
 

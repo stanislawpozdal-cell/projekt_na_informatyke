@@ -21,6 +21,8 @@
             </select>
             <label for="podatek">wpisz wartość podatku [%]</label>
             <input type="number" name="" id="podatek">
+            <label for="kategoria">Dodaj kategorię np(jedzenie)</label>
+            <input type="text" name="" id="kategoria">
             <button id="submit1" type="submit" >dodaj</button>
         </div>
     </form>
@@ -42,16 +44,17 @@ id_submit.addEventListener("submit", function(event) {
     const cena = parseFloat(document.getElementById("cena_f").value);
     const typ = document.getElementById("typ").value;
     const podatek = parseFloat(document.getElementById("podatek").value);
+    const kategoria = document.getElementById("kategoria").value;
 
     if (typ === "wydatki"){
-        backend.dodaj_wydatek(nazwa, cena, function(gut) {
+        backend.dodaj_wydatek(nazwa, cena,kategoria, function(gut) {
             if (gut) {
                 back();
             }
         });
     }
     else if (typ === "przychody"){
-        backend.dodaj_przychod(nazwa,cena,podatek,function(gut){
+        backend.dodaj_przychod(nazwa,cena,podatek,kategoria, function(gut){
             if (gut){
                 back()
                
