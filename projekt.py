@@ -18,10 +18,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 class Backend(QObject):
 
-    def __init__(self,okno):
+    def __init__(self,window):
         super().__init__()
-        self.okno = okno
-        self.haslo = ""
+        self.okno = window
         self.key = ""
         self.edit_id = None
         self.edit_typ = None
@@ -108,7 +107,8 @@ class Backend(QObject):
             data = self.cursor.fetchall()
             print(data)
             return True
-        except:
+        except Exception as e:
+            print(e)
             return False
 
     @Slot(str, float, str, result=bool)
@@ -501,32 +501,17 @@ class Backend(QObject):
             # Liczba dni w wybranym miesiącu
             liczba_dni = monthrange(rok, miesiac)[1]
 
-            # Pobranie wydatków i przychodów dla każdego dnia
-            wydatki = self.oblicz_dziennie(rok, "wydatki", miesiac)
-            przychody = self.oblicz_dziennie(rok, "przychody", miesiac)
+
 
             # Oś X
             x = np.arange(1, liczba_dni + 1)
 
-            # Szerokość słupków
-            szerokosc = 0.4
+
 
             fig, ax = plt.subplots(figsize=(13, 6))
 
             # Słupki wydatków i przychodów
-            slupki_wydatki = ax.bar(
-                x - szerokosc / 2,
-                wydatki,
-                width=szerokosc,
-                label="Wydatki"
-            )
 
-            slupki_przychody = ax.bar(
-                x + szerokosc / 2,
-                przychody,
-                width=szerokosc,
-                label="Przychody"
-            )
 
             ax.set_xticks(x)
             ax.set_xticklabels(x)
