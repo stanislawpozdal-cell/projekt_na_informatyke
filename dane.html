@@ -8,35 +8,49 @@
     <title>Document</title>
 </head>
 <body>
-    <button type="button" onclick="back()" >Wróć</button>
-    <form id="filtr">
+    <main id="index" >
+        <section id="banner_boczny" >
+            <button type="button" onclick="load_index_page()" >Home</button>
+            <button type="button" onclick="load_dane_page()" >dane</button>
+            <button type="button" onclick="load_wykresy_page()" >wykresy</button>
+            <button></button>
+            <button></button>
+            
 
-        <label for="data_od">Od:</label>
-        <input type="date" id="data_od" required>
+        </section>
+        <section id="zawartość" >
+            <button type="button" onclick="back()" >Wróć</button>
+            <form id="filtr">
 
-        <label for="data_do">Do:</label>
-        <input type="date" id="data_do" required>
+                <label for="data_od">Od:</label>
+                <input type="date" id="data_od" required>
 
-        <select id="filtr_typ">
-            <option value="wydatki">Wydatki</option>
-            <option value="przychody">Przychody</option>
-            <option value="all">Wszystko</option>
-        </select>
+                <label for="data_do">Do:</label>
+                <input type="date" id="data_do" required>
 
-        <label for="kategoria">Szukaj po kategori</label>
-        <input type="text" id="kategoria">
+                <select id="filtr_typ">
+                    <option value="wydatki">Wydatki</option>
+                    <option value="przychody">Przychody</option>
+                    <option value="all">Wszystko</option>
+                </select>
 
-        <button type="submit">Filtruj</button>
+                <label for="kategoria">Szukaj po kategori</label>
+                <input type="text" id="kategoria">
 
-    </form>
+                <button type="submit">Filtruj</button>
+
+            </form>
     
-    <div id="wydatki">
+            <div id="wydatki">
 
-    </div>
+            </div>
 
-    <div id="przychody" ></div>
+            <div id="przychody" ></div>
 
-    <div id="all" ></div>
+            <div id="all" ></div>
+        </section>
+    </main>
+
     
     
 </body>
@@ -52,7 +66,7 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 
 
 
-function back(){
+function load_index_page(){
     backend.load_index_page();
 }
 

@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 import hashlib
 from calendar import monthrange
 from pathlib import Path
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
 
@@ -23,7 +24,7 @@ from pathlib import Path
 def generuj_klucz(haslo, salt):
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
-        length=32,  # AES-256 = 32 bajty
+        length=32,
         salt=salt,
         iterations=1_200_000
     )
@@ -39,6 +40,7 @@ class Backend(QObject):
         super().__init__()
         self.okno = okno
         self.haslo = ""
+        self.key = ""
         self.edit_id = None
         self.edit_typ = None
         self.user = None
@@ -47,14 +49,15 @@ class Backend(QObject):
         self.cursor.execute("""CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         email TEXT UNIQUE,
-        password TEXT
+        password TEXT NOT NULL,
+        salt TEXT NOT NULL
         )""")
         self.conn.commit()
         self.cursor.execute("""
         CREATE TABLE IF NOT EXISTS wydatki (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        kwota DOUBLE NOT NULL,
+        kwota TEXT NOT NULL,
         data DATE NOT NULL,
         owner TEXT NOT NULL,
         kategoria TEXT NOT NULL)""")
@@ -103,11 +106,22 @@ class Backend(QObject):
             if self.edit_typ == "wydatki":
                 self.cursor.execute("SELECT * FROM wydatki WHERE id = ? ",(self.edit_id,))
                 data = self.cursor.fetchone()
-                return [self.edit_typ] + [i for i in data]
+                data = list(data)
+                print(data)
+                data[1] = self.deszyfruj(data[1],self.key)
+                data[2] = self.deszyfruj(data[2],self.key)
+                data[5] = self.deszyfruj(data[5],self.key)
+                print(data)
+                return [self.edit_typ] + data
             elif self.edit_typ == "przychody":
                 self.cursor.execute("SELECT * FROM przychody WHERE id = ? ",(self.edit_id,))
                 data = self.cursor.fetchone()
-                return [self.edit_typ] + [i for i in data]
+                data = list(data)
+                data[1] = self.deszyfruj(data[1], self.key)
+                data[2] = self.deszyfruj(data[2], self.key)
+                data[6] = self.deszyfruj(data[6], self.key)
+
+                return [self.edit_typ] + data
             return []
         except Exception as e:
             print(e)
@@ -185,33 +199,39 @@ class Backend(QObject):
 
 
 
-    @Slot(str,str, result=bool)
-    def parse_password(self,login,password):
-        try:
-            self.cursor.execute("""
-            SELECT * FROM users WHERE email = ?""",(login,))
-            user = self.cursor.fetchone()
-            self.user = user[1]
-            if user[2] == hashlib.sha256(password.encode()).hexdigest():
-                print(True)
-                self.haslo = password
-                return True
-            else:
-                print(False)
-                return False
-        except Exception as e:
-            print(e)
-            return False
+
 
     @Slot(str,str,result=bool)
     def register_user(self, email, password):
         try:
             self.cursor.execute("""
-            INSERT INTO users (email, password) VALUES (?, ?)""",
-                            (email, hashlib.sha256(password.encode("utf-8")).hexdigest()))
+            INSERT INTO users (email, password,salt) VALUES (?, ?,?)""",
+                            (email, hashlib.sha256(password.encode("utf-8")).hexdigest(),os.urandom(16)))
             self.conn.commit()
+            self.cursor.execute("SELECT * FROM users WHERE email = ?",(email,))
+            data = self.cursor.fetchone()
+            print(data)
             return True
         except Exception as e :
+            print(e)
+            return False
+
+    @Slot(str, str, result=bool)
+    def parse_password(self, login, password):
+        try:
+            self.cursor.execute("""
+                SELECT * FROM users WHERE email = ?""", (login,))
+            user = self.cursor.fetchone()
+            self.user = user[1]
+            if user[2] == hashlib.sha256(password.encode()).hexdigest():
+                print(True)
+                salt = user[3]
+                self.key = generuj_klucz(password,salt)
+                return True
+            else:
+                print(False)
+                return False
+        except Exception as e:
             print(e)
             return False
 
@@ -263,11 +283,51 @@ class Backend(QObject):
 
         wyniki = self.cursor.fetchall()
         print(wyniki)
+        wyniki = [list(row) for row  in wyniki]
+        for row in wyniki:
+            row[1] = self.deszyfruj(row[1],self.key)
+            row[2] = self.deszyfruj(row[2],self.key)
+            if tabela == "wydatki":
+                row[5] = self.deszyfruj(row[5],self.key)
+            elif tabela == "przychody":
+                row[6] = self.deszyfruj(row[6],self.key)
 
 
 
-        return [list(row) for row  in wyniki]
 
+        return wyniki
+
+    def szyfruj(self,dane, klucz):
+
+
+        nonce = os.urandom(12)
+
+        aes = AESGCM(klucz)
+
+        zaszyfrowane = aes.encrypt(
+            nonce,
+            dane.encode("utf-8"),
+            None
+        )
+
+        return nonce + zaszyfrowane
+
+    def deszyfruj(self,dane, klucz):
+
+        nonce = dane[:12]
+
+        zaszyfrowane = dane[12:]
+
+
+        aes = AESGCM(klucz)
+
+        odszyfrowane = aes.decrypt(
+            nonce,
+            zaszyfrowane,
+            None
+        )
+
+        return odszyfrowane.decode("utf-8")
 
     @Slot(str,float,float,str,result=bool)
     def dodaj_przychod(self,name,kwota,podatek,kategoria):
@@ -275,8 +335,11 @@ class Backend(QObject):
         try:
             self.cursor.execute("""
             INSERT INTO przychody (name,kwota,podatek,data,owner,kategoria)
-            VALUES (?,?,?,?,?,?)""",(name,kwota,podatek,date.today().isoformat(),self.user,kategoria))
+            VALUES (?,?,?,?,?,?)""",(self.szyfruj(name,self.key),self.szyfruj(str(kwota),self.key),podatek,date.today().isoformat(),self.user,self.szyfruj(kategoria,self.key)))
             self.conn.commit()
+            self.cursor.execute("SELECT * FROM przychody ")
+            data = self.cursor.fetchall()
+            print(data)
             return True
         except:
             return False
@@ -288,8 +351,11 @@ class Backend(QObject):
         self.cursor.execute("""
             INSERT INTO wydatki (name, kwota, data,owner,kategoria)
             VALUES (?, ?, ?,?,?)
-        """, (f"{name}", kwota, teraz.isoformat(),self.user,kategoria))
+        """, (self.szyfruj(name,self.key), self.szyfruj(str(kwota),self.key), teraz.isoformat(),self.user,self.szyfruj(kategoria,self.key)))
         self.conn.commit()
+        self.cursor.execute("SELECT * FROM wydatki ")
+        data = self.cursor.fetchall()
+        print(data)
         return True
     @Slot()
     def test(self):

@@ -47,16 +47,21 @@ window.addEventListener("DOMContentLoaded", function() {
             if (wynik[0] === "wydatki"){
                 const name = document.getElementById("f_n");
                 const kwota = document.getElementById("f_k");
+                const kategoria = document.getElementById("kategoria")
                 name.value = wynik[2]
                 kwota.value = wynik[3]
+                kategoria.value = wynik[6]
+
             }
             else if(wynik[0] === "przychody"){
                 const name = document.getElementById("f_n");
                 const kwota = document.getElementById("f_k");
                 const podatek = document.getElementById("f_p");
+                const kategoria = document.getElementById("kategoria")
                 name.value = wynik[2];
                 kwota.value = wynik[3];
                 podatek.value = wynik[4];
+                kategoria.value = wynik[7]
 
             }
         })

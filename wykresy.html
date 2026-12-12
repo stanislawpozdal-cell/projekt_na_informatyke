@@ -8,11 +8,26 @@
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
 </head>
 <body>
-    <button type="button" onclick="back()" >Wróć</button>
-    <button type="button" onclick="g_w_k('wydatki')" >Generuj wykres kołowy rodzaju wydatków</button>
-    <div id="z">
+    <main id="index" >
+        <section id="banner_boczny" >
+            <button type="button" onclick="load_index_page()" >Home</button>
+            <button type="button" onclick="load_dane_page()" >dane</button>
+            <button type="button" onclick="load_wykresy_page()" >wykresy</button>
+            <button></button>
+            <button></button>
+            
 
-    </div>
+        </section>
+        <section id="zawartość" >
+            <button type="button" onclick="back()" >Wróć</button>
+            <button type="button" onclick="g_w_k('wydatki')" >Generuj wykres kołowy rodzaju wydatków</button>
+            <div id="z">
+
+            </div>
+        </section>
+
+    </main>
+
     
 </body>
 </html>
@@ -26,7 +41,7 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
     
 });
 
-function back(){
+function load_index_page(){
     backend.load_index_page();
 }
 
@@ -34,7 +49,6 @@ function g_w_k(typ){
     backend.generuj_wykres_kolowy_kategorie(typ);
 
 }
-
 
 
 
