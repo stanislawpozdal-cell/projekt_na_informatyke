@@ -1,16 +1,16 @@
 import matplotlib.pyplot as plt
 import sys
 import numpy as np
+import hashlib
+import sqlite3
+import os
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication
-import sqlite3
 from PySide6.QtCore import QObject, Slot, QUrl
 from datetime import date
-import os
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-import hashlib
 from calendar import monthrange
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
