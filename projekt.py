@@ -1,13 +1,10 @@
 import matplotlib.pyplot as plt
 import sys
-
 import numpy as np
-from PySide6.QtCore import QUrl, QObject
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWidgets import QApplication, QWidget, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QApplication
 import sqlite3
-from pathlib import Path
 from PySide6.QtCore import QObject, Slot, QUrl
 from datetime import date
 import os
@@ -17,21 +14,6 @@ import hashlib
 from calendar import monthrange
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
-
-
-
-def generuj_klucz(haslo, salt):
-    kdf = PBKDF2HMAC(
-        algorithm=hashes.SHA256(),
-        length=32,
-        salt=salt,
-        iterations=1_200_000
-    )
-
-    return kdf.derive(haslo.encode("utf-8"))
-
-
 
 
 class Backend(QObject):
@@ -78,16 +60,95 @@ class Backend(QObject):
         self.folder_path.mkdir(parents=True, exist_ok=True)
 
 
+    @Slot(str,str,result=bool)
+    def register_user(self, email, password):
+        try:
+            self.cursor.execute("""
+            INSERT INTO users (email, password,salt) VALUES (?, ?,?)""",
+                            (email, hashlib.sha256(password.encode("utf-8")).hexdigest(),os.urandom(16)))
+            self.conn.commit()
+            self.cursor.execute("SELECT * FROM users WHERE email = ?",(email,))
+            data = self.cursor.fetchone()
+            print(data)
+            return True
+        except Exception as e :
+            print(e)
+            return False
+
+
+    @Slot(str, str, result=bool)
+    def parse_password(self, login, password):
+        try:
+            self.cursor.execute("""
+                SELECT * FROM users WHERE email = ?""", (login,))
+            user = self.cursor.fetchone()
+            self.user = user[1]
+            if user[2] == hashlib.sha256(password.encode()).hexdigest():
+                print(True)
+                salt = user[3]
+                self.key = self.generuj_klucz(password,salt)
+                return True
+            else:
+                print(False)
+                return False
+        except Exception as e:
+            print(e)
+            return False
+
+    @Slot(str, float, float, str, result=bool)
+    def dodaj_przychod(self, name, kwota, podatek, kategoria):
+        print(name, kwota, podatek, kategoria)
+        try:
+            self.cursor.execute("""
+                INSERT INTO przychody (name,kwota,podatek,data,owner,kategoria)
+                VALUES (?,?,?,?,?,?)""", (self.szyfruj(name, self.key), self.szyfruj(str(kwota), self.key), podatek,
+                                          date.today().isoformat(), self.user, self.szyfruj(kategoria, self.key)))
+            self.conn.commit()
+            self.cursor.execute("SELECT * FROM przychody ")
+            data = self.cursor.fetchall()
+            print(data)
+            return True
+        except:
+            return False
+
+    @Slot(str, float, str, result=bool)
+    def dodaj_wydatek(self, name, kwota, kategoria):
+        print(name, kwota, kategoria)
+        teraz = date.today()
+        self.cursor.execute("""
+                INSERT INTO wydatki (name, kwota, data,owner,kategoria)
+                VALUES (?, ?, ?,?,?)
+            """, (self.szyfruj(name, self.key), self.szyfruj(str(kwota), self.key), teraz.isoformat(), self.user,
+                  self.szyfruj(kategoria, self.key)))
+        self.conn.commit()
+        self.cursor.execute("SELECT * FROM wydatki ")
+        data = self.cursor.fetchall()
+        print(data)
+        return True
+
+    @Slot(str,int,result=bool)
+    def del_data(self,tabela, data_id):
+        print(tabela, data_id)
+        dozwolone_tabele = ["wydatki","przychody"]
+
+        if tabela  in dozwolone_tabele:
+            self.cursor.execute(f"DELETE FROM {tabela} WHERE id={data_id}")
+            self.conn.commit()
+            return True
+        else:
+            return False
+
 
     @Slot(int,str)
-    def edit_wydatki(self,id,typ):
+    def edit_wydatki(self,data_id,typ):
         print("Editing wydatki")
-        print(id,typ)
+        print(data_id,typ)
         page = Path(__file__).parent / "edit.html"
-        self.edit_id = id
+        self.edit_id = data_id
         self.edit_typ = typ
         print("self.edit_typ",self.edit_typ)
         self.okno.load(QUrl.fromLocalFile(page.resolve()))
+
 
     @Slot(result="QVariantList")
     def get_edit_id_and_typ(self):
@@ -98,6 +159,7 @@ class Backend(QObject):
             return [self.edit_id, str(self.edit_typ)]
         else:
             return [-1]
+
 
     @Slot(result="QVariantList")
     def edit_info(self):
@@ -128,6 +190,30 @@ class Backend(QObject):
             return []
 
 
+    @Slot(str, result="QVariantList")
+    def return_data(self, tabela):
+        dozwolone_tabele = ["wydatki","przychody"]
+
+        if tabela not in dozwolone_tabele:
+            return []
+
+        self.cursor.execute(f"SELECT * FROM {tabela} WHERE owner=?  ORDER BY data DESC, id DESC", (self.user,))
+
+        wyniki = self.cursor.fetchall()
+        print(wyniki)
+        wyniki = [list(row) for row  in wyniki]
+        for row in wyniki:
+            row[1] = self.deszyfruj(row[1],self.key)
+            row[2] = self.deszyfruj(row[2],self.key)
+            if tabela == "wydatki":
+                row[5] = self.deszyfruj(row[5],self.key)
+            elif tabela == "przychody":
+                row[6] = self.deszyfruj(row[6],self.key)
+
+
+
+
+        return wyniki
 
 
     @Slot(str, float,str, float, result=bool)
@@ -159,100 +245,6 @@ class Backend(QObject):
             return False
 
 
-    @Slot()
-    def load_login_page(self):
-        print("Loading login page")
-        login_page = Path(__file__).parent / "logowanie.html"
-        self.okno.load(QUrl.fromLocalFile(login_page.resolve()))
-
-
-    @Slot()
-    def load_index_page(self):
-        print("Loading index page")
-        index_page = Path(__file__).parent / "index.html"
-        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
-
-    @Slot()
-    def load_wykresy_page(self):
-        print("Loading index page")
-        index_page = Path(__file__).parent / "wykresy.html"
-        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
-
-    @Slot()
-    def load_dane_page(self):
-        print("Loading index page")
-        index_page = Path(__file__).parent / "dane.html"
-        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
-
-    @Slot()
-    def load_register_page(self):
-        print("Loading register page")
-        register_page = Path(__file__).parent / "register.html"
-        self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
-
-    @Slot()
-    def load_dodaj_page(self):
-        print("Loading doda page")
-        dodaj_page = Path(__file__).parent / "dodaj.html"
-        self.okno.load(QUrl.fromLocalFile(dodaj_page.resolve()))
-
-
-
-
-
-
-    @Slot(str,str,result=bool)
-    def register_user(self, email, password):
-        try:
-            self.cursor.execute("""
-            INSERT INTO users (email, password,salt) VALUES (?, ?,?)""",
-                            (email, hashlib.sha256(password.encode("utf-8")).hexdigest(),os.urandom(16)))
-            self.conn.commit()
-            self.cursor.execute("SELECT * FROM users WHERE email = ?",(email,))
-            data = self.cursor.fetchone()
-            print(data)
-            return True
-        except Exception as e :
-            print(e)
-            return False
-
-    @Slot(str, str, result=bool)
-    def parse_password(self, login, password):
-        try:
-            self.cursor.execute("""
-                SELECT * FROM users WHERE email = ?""", (login,))
-            user = self.cursor.fetchone()
-            self.user = user[1]
-            if user[2] == hashlib.sha256(password.encode()).hexdigest():
-                print(True)
-                salt = user[3]
-                self.key = generuj_klucz(password,salt)
-                return True
-            else:
-                print(False)
-                return False
-        except Exception as e:
-            print(e)
-            return False
-
-
-
-
-        
-
-    @Slot(str,int,result=bool)
-    def del_data(self,tabela, id):
-        print(tabela, id)
-        dozwolone_tabele = ["wydatki","przychody"]
-
-        if tabela  in dozwolone_tabele:
-            self.cursor.execute(f"DELETE FROM {tabela} WHERE id={id}")
-            self.conn.commit()
-            return True
-        else:
-            return False
-
-
     @Slot(str, str, str,str, result="QVariantList")
     def filtruj(self, data_od, data_do, typ,kategoria=""):
         print(kategoria)
@@ -272,30 +264,58 @@ class Backend(QObject):
         return [list(x) for x in self.cursor.fetchall()]
 
 
-    @Slot(str, result="QVariantList")
-    def return_data(self, tabela):
-        dozwolone_tabele = ["wydatki","przychody"]
-
-        if tabela not in dozwolone_tabele:
-            return []
-
-        self.cursor.execute(f"SELECT * FROM {tabela} WHERE owner=?  ORDER BY data DESC, id DESC", (self.user,))
-
-        wyniki = self.cursor.fetchall()
-        print(wyniki)
-        wyniki = [list(row) for row  in wyniki]
-        for row in wyniki:
-            row[1] = self.deszyfruj(row[1],self.key)
-            row[2] = self.deszyfruj(row[2],self.key)
-            if tabela == "wydatki":
-                row[5] = self.deszyfruj(row[5],self.key)
-            elif tabela == "przychody":
-                row[6] = self.deszyfruj(row[6],self.key)
+    @Slot()
+    def load_login_page(self):
+        print("Loading login page")
+        login_page = Path(__file__).parent / "logowanie.html"
+        self.okno.load(QUrl.fromLocalFile(login_page.resolve()))
 
 
+    @Slot()
+    def load_index_page(self):
+        print("Loading index page")
+        index_page = Path(__file__).parent / "index.html"
+        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
 
 
-        return wyniki
+    @Slot()
+    def load_wykresy_page(self):
+        print("Loading index page")
+        index_page = Path(__file__).parent / "wykresy.html"
+        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
+
+
+    @Slot()
+    def load_dane_page(self):
+        print("Loading index page")
+        index_page = Path(__file__).parent / "dane.html"
+        self.okno.load(QUrl.fromLocalFile(index_page.resolve()))
+
+
+    @Slot()
+    def load_register_page(self):
+        print("Loading register page")
+        register_page = Path(__file__).parent / "register.html"
+        self.okno.load(QUrl.fromLocalFile(register_page.resolve()))
+
+
+    @Slot()
+    def load_dodaj_page(self):
+        print("Loading doda page")
+        dodaj_page = Path(__file__).parent / "dodaj.html"
+        self.okno.load(QUrl.fromLocalFile(dodaj_page.resolve()))
+
+
+    def generuj_klucz(self,haslo, salt):
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=1_200_000
+        )
+
+        return kdf.derive(haslo.encode("utf-8"))
+
 
     def szyfruj(self,dane, klucz):
 
@@ -311,6 +331,7 @@ class Backend(QObject):
         )
 
         return nonce + zaszyfrowane
+
 
     def deszyfruj(self,dane, klucz):
 
@@ -329,37 +350,6 @@ class Backend(QObject):
 
         return odszyfrowane.decode("utf-8")
 
-    @Slot(str,float,float,str,result=bool)
-    def dodaj_przychod(self,name,kwota,podatek,kategoria):
-        print(name,kwota,podatek,kategoria)
-        try:
-            self.cursor.execute("""
-            INSERT INTO przychody (name,kwota,podatek,data,owner,kategoria)
-            VALUES (?,?,?,?,?,?)""",(self.szyfruj(name,self.key),self.szyfruj(str(kwota),self.key),podatek,date.today().isoformat(),self.user,self.szyfruj(kategoria,self.key)))
-            self.conn.commit()
-            self.cursor.execute("SELECT * FROM przychody ")
-            data = self.cursor.fetchall()
-            print(data)
-            return True
-        except:
-            return False
-
-    @Slot(str,float,str,result=bool)
-    def dodaj_wydatek(self,name, kwota,kategoria):
-        print(name, kwota, kategoria)
-        teraz = date.today()
-        self.cursor.execute("""
-            INSERT INTO wydatki (name, kwota, data,owner,kategoria)
-            VALUES (?, ?, ?,?,?)
-        """, (self.szyfruj(name,self.key), self.szyfruj(str(kwota),self.key), teraz.isoformat(),self.user,self.szyfruj(kategoria,self.key)))
-        self.conn.commit()
-        self.cursor.execute("SELECT * FROM wydatki ")
-        data = self.cursor.fetchall()
-        print(data)
-        return True
-    @Slot()
-    def test(self):
-        print("wywołanie funkcji")
 
     def oblicz(self, rok, tabela,miesiac=None):
         buffer = []
@@ -390,12 +380,13 @@ class Backend(QObject):
             return [sum(x[2] for x in self.cursor.fetchall())][0]
 
     def oblicz_kolowy(self,typ):
+        data = {
+            "Niesklasyfikowane": 0,
+        }
         if typ == "wydatki":
             self.cursor.execute(f"SELECT * FROM wydatki WHERE owner=? ", (self.user,))
             wydatki = self.cursor.fetchall()
-            data = {
-                "Niesklasyfikowane": 0,
-            }
+
             for i in wydatki:
                 kategoria = i[5]
                 if kategoria not in data and kategoria != "":
@@ -437,11 +428,6 @@ class Backend(QObject):
         plt.title("Wydatki według kategorii")
         plt.axis("equal")
         plt.show()
-
-
-
-
-
 
 
     @Slot(int,result=bool)
@@ -497,9 +483,6 @@ class Backend(QObject):
             wyniki[dzien - 1] = suma
 
         return wyniki
-
-
-
 
 
     @Slot(int, int, result=bool)
@@ -576,13 +559,7 @@ class Backend(QObject):
 
 
 #ustawienia okna
-
 app = QApplication(sys.argv)
-
-
-
-
-
 okno = QWebEngineView()
 backend = Backend(okno)
 channel = QWebChannel()
@@ -594,41 +571,4 @@ sciezka = Path(__file__).parent / "index.html"
 logowanie = Path(__file__).parent / "logowanie.html"
 okno.load(QUrl.fromLocalFile(logowanie.resolve()))
 okno.show()
-
-
 sys.exit(app.exec())
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
