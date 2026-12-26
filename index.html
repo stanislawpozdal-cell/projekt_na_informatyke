@@ -9,29 +9,30 @@
 
 </head>
 
-<body>
-    <header></header>
-    <main id="index" >
+<body id="index" >
+    <header>
         <section id="banner_boczny" >
             <button type="button"  >Home</button>
             <button type="button" onclick="load_dane_page()" >dane</button>
             <button type="button" onclick="load_wykresy_page()" >wykresy</button>
             <button></button>
             <button></button>
-            
-
         </section>
+    </header>
+    <main>
+        <h1>Witaj</h1>
         <section id="zawartość" >
             <div class="container1">
-                <button type="button" onclick="Add_w_p()"  >Dodaj wydatek/przychód</button>
+                <div class="ostatnie">
+                    <h2>Ostatnie Wydatki/Przychody</h2>
+                    <div id="pojemnik_na_wip" >
+
+                    </div>
+                </div>
                 
 
-                <button type="button" onclick="genruj_wykres_slupkowy_rok(2026)" >generuj wykres wydatków (rok)</button>
-                <button type="button" onclick="genruj_wykres_slupkowy_miesiac(2026,12)" >generuj wykres wydatków (miesiac) </button>
-                <br>
-                <br>
-                <br>
-                <br>
+                
+
 
                 
                 
@@ -65,7 +66,6 @@ let backend;
 new QWebChannel(qt.webChannelTransport, function(channel) {
     backend = channel.objects.backend;
     test1("wydatki");
-    test1("przychody")
 });
 
 function test() {
@@ -86,15 +86,9 @@ function test1(typ, data = false) {
 
         let kontener;
 
-        if (typ === "wydatki") {
-            kontener = document.getElementById("wydatki");
-        }
-        else if (typ === "przychody") {
-            kontener = document.getElementById("przychody");
-        }
-        else {
-            return;
-        }
+        kontener = document.getElementById("pojemnik_na_wip");
+        
+        
 
         kontener.innerHTML = "";
 
@@ -108,16 +102,15 @@ function test1(typ, data = false) {
             const dataElement = document.createElement("p");
             const podatek = document.createElement("p");
 
-            if (typ === "wydatki") {
+            if (wydatek[7] === "wydatki") {
                 dataElement.textContent = `Data: ${wydatek[3]}`;
             }
-            else if (typ === "przychody") {
+            else{
                 podatek.textContent = `Podatek: ${wydatek[3]}%`;
                 dataElement.textContent = `Data: ${wydatek[4]}`;
             }
-
             const typ_w = document.createElement("p");
-            typ_w.textContent = `Typ: ${typ}`;
+            typ_w.textContent = `Typ: ${wydatek[7]}`;
 
             const kwota = document.createElement("p");
             kwota.textContent = `Kwota: ${wydatek[2]} zł`;
@@ -127,17 +120,17 @@ function test1(typ, data = false) {
 
             const button1 = document.createElement("button")
             button1.textContent = "Edytuj"
-            button1.onclick = () => edit(wydatek[0], typ);
+            button1.onclick = () => edit(wydatek[0], wydatek[7]);
 
             button.onclick = function() {
-                delate(typ, wydatek[0]);
+                delate(wydatek[7], wydatek[0]);
             };
 
             element.appendChild(nazwa);
             element.appendChild(typ_w);
             element.appendChild(kwota);
 
-            if (typ === "przychody") {
+            if (wydatek[7] === "przychody") {
                 element.appendChild(podatek);
             }
 
@@ -148,16 +141,10 @@ function test1(typ, data = false) {
             kontener.appendChild(element);
         });
     }
-
-    // Jeśli przekazano dane, nie pobieramy ich ponownie.
-    if (data !== false) {
-        renderuj(data);
-    }
-    else {
-        backend.return_data(typ, function(wyniki) {
+    backend.return_data("",function(wyniki) {
             renderuj(wyniki);
         });
-    }
+
 }
 
 

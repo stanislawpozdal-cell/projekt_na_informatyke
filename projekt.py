@@ -190,30 +190,64 @@ class Backend(QObject):
             return []
 
 
-    @Slot(str, result="QVariantList")
-    def return_data(self, tabela):
+    @Slot(str,result="QVariantList")
+    def return_data(self,typ = "all"):
+        print("Returning data")
         dozwolone_tabele = ["wydatki","przychody"]
 
-        if tabela not in dozwolone_tabele:
-            return []
+        #if tabela not in dozwolone_tabele:
+        #    return []
 
-        self.cursor.execute(f"SELECT * FROM {tabela} WHERE owner=?  ORDER BY data DESC, id DESC", (self.user,))
+        if typ == dozwolone_tabele[0]:
+            self.cursor.execute(f"SELECT * FROM {dozwolone_tabele[0]} WHERE owner=?  ORDER BY data DESC, id DESC",(self.user,))
+            wyniki = self.cursor.fetchall()
+            wyniki = [list(row) for row in wyniki]
+            for row in wyniki:
+                row[1] = self.deszyfruj(row[1], self.key)
+                row[2] = self.deszyfruj(row[2], self.key)
+                row[5] = self.deszyfruj(row[5], self.key)
+            return wyniki
+        elif typ == dozwolone_tabele[1]:
+            self.cursor.execute(f"SELECT * FROM {dozwolone_tabele[1]} WHERE owner=?  ORDER BY data DESC, id DESC  " ,
+                                (self.user,))
+            wyniki_2 = self.cursor.fetchall()
+            wyniki_2 = [list(row) for row in wyniki_2]
+            for row in wyniki_2:
+                row[1] = self.deszyfruj(row[1], self.key)
+                row[2] = self.deszyfruj(row[2], self.key)
+                row[6] = self.deszyfruj(row[6], self.key)
+
+            return wyniki_2
+
+
+        self.cursor.execute(f"SELECT * FROM {dozwolone_tabele[0]} WHERE owner=?  ORDER BY data DESC, id DESC LIMIT 10 ", (self.user,))
+
 
         wyniki = self.cursor.fetchall()
+        self.cursor.execute(f"SELECT * FROM {dozwolone_tabele[1]} WHERE owner=?  ORDER BY data DESC, id DESC LIMIT 10 ",
+                            (self.user,))
         print(wyniki)
+        wyniki_2 = self.cursor.fetchall()
+        wyniki_2 = [list(row) for row in wyniki_2]
         wyniki = [list(row) for row  in wyniki]
         for row in wyniki:
             row[1] = self.deszyfruj(row[1],self.key)
             row[2] = self.deszyfruj(row[2],self.key)
-            if tabela == "wydatki":
-                row[5] = self.deszyfruj(row[5],self.key)
-            elif tabela == "przychody":
-                row[6] = self.deszyfruj(row[6],self.key)
+            row[5] = self.deszyfruj(row[5],self.key)
+            row.append("")
+            row.append("wydatki")
 
 
+        for row in wyniki_2:
+            row[1] = self.deszyfruj(row[1],self.key)
+            row[2] = self.deszyfruj(row[2],self.key)
+            row[6] = self.deszyfruj(row[6],self.key)
+            row.append("przychody")
 
 
-        return wyniki
+        print(wyniki)
+        print(wyniki_2)
+        return wyniki + wyniki_2
 
 
     @Slot(str, float,str, float, result=bool)

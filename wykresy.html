@@ -13,14 +13,12 @@
             <button type="button" onclick="load_index_page()" >Home</button>
             <button type="button" onclick="load_dane_page()" >dane</button>
             <button type="button" onclick="load_wykresy_page()" >wykresy</button>
-            <button></button>
-            <button></button>
-            
-
         </section>
         <section id="zawartość" >
-            <button type="button" onclick="back()" >Wróć</button>
             <button type="button" onclick="g_w_k('wydatki')" >Generuj wykres kołowy rodzaju wydatków</button>
+            <button type="button" onclick="genruj_wykres_slupkowy_rok(2026)" >generuj wykres wydatków (rok)</button>
+            <button type="button" onclick="genruj_wykres_slupkowy_miesiac(2026,12)" >generuj wykres wydatków (miesiac) </button>
+            <br>
             <div id="z">
 
             </div>
@@ -43,6 +41,10 @@ new QWebChannel(qt.webChannelTransport, function(channel) {
 
 function load_index_page(){
     backend.load_index_page();
+}
+
+function load_dane_page(){
+    backend.load_dane_page();
 }
 
 function g_w_k(typ){

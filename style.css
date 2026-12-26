@@ -2,8 +2,21 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    height: 100vh;
     
 }
+
+header{
+    display: flex;
+    
+}
+
+
+main {
+    width: 100%;
+}
+
+
 
 .flex_row{
     display: flex;
@@ -25,25 +38,46 @@
 
 #index {
     display: flex;
-    flex-direction: row;
+
     height: 100vh;
 
     margin: 0;
 }
 
+#index h1 {
+    text-align: center;
+    background: black;
+    color: white;
+    padding: 15px;
+}
+
 #banner_boczny {
-    width: 50px;
-    background-color: red;
+    width: 60px;
+    background-color: black;
+    
+    padding: 0px 15px;
     margin: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 0;
+
     overflow-y: auto;
     overflow-x: hidden;
     height: 100%;
 
     
+}
+
+#filtr{
+    display: flex;
+    flex-direction: column;
+    width: 150px;
+}
+
+#banner_boczny button {
+    margin-top: 5px;
+    padding: 5px;
+    margin-left: 0;
 }
 
 #banner_boczny::-webkit-scrollbar {
