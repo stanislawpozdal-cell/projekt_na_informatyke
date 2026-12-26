@@ -152,7 +152,7 @@ function test1(typ, data = false) {
         renderuj(data);
     }
     else {
-        backend.return_data(typ, function(wyniki) {
+        backend.return_data( function(wyniki) {
             renderuj(wyniki);
         });
     }
